@@ -91,7 +91,7 @@ jobs:
       packages: write
     container:
       image: "ghcr.io/ublue-os/devcontainer:latest@sha256:5eac43970066ea1cb8b3af668338cc085479e860d0509a9d74cba8501133966a"
-      options: "--privileged --volume /:/host-sys --volume /var/lib/containers:/var/lib/containers --security-opt seccomp=unconfined --security-opt label=disable --user 0:0"
+      options: "--privileged --volume /:/host-sys --volume /var/lib/containers:/var/lib/containers --volume /var/tmp:/var/tmp --security-opt seccomp=unconfined --security-opt label=disable --user 0:0"
     strategy:
       fail-fast: false
       matrix:
