@@ -60,7 +60,7 @@ jobs:
     name: Cache ${{ matrix.architecture }}
     runs-on: ${{ matrix.architecture == 'x86_64' && 'ubuntu-26.04' || 'ubuntu-26.04-arm' }}
     container:
-      image: "ghcr.io/ublue-os/devcontainer:latest@sha256:4fd4d8ffa37f13604668123e77332fbb8bf5ea16b24fdcc921483e9dc0fc6479"
+      image: "ghcr.io/ublue-os/devcontainer:latest@sha256:5355079721d07e3f7149184c630682183693cf1f65941ce6f92d961cd3468a77"
       options: "--privileged --volume /var/lib/containers:/var/lib/containers --security-opt seccomp=unconfined --security-opt label=disable --user 0:0"
     permissions:
       actions: read
