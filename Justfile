@@ -274,8 +274,7 @@ get-kernel-version:
             ')
             ;;
         "main")
-            base_image_name="base-atomic"
-            linux=$(skopeo inspect docker://quay.io/fedora-ostree-desktops/$base_image_name:{{ version }} --format '{{{{ index .Labels "ostree.linux" }}')
+            linux=$(skopeo inspect docker://quay.io/fedora/fedora-bootc:{{ version }} --format '{{{{ index .Labels "ostree.linux" }}')
             ;;
         *)
             echo "unexpected kernel_flavor '{{ kernel_flavor }}' for query" >&2
