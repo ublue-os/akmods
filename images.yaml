@@ -156,7 +156,7 @@ images:
   44:
     main:
       !!merge <<:
-        - *desktop-build-group-only-x86
+        - *desktop-build-group
     ogc:
       !!merge <<:
         - *ogc-desktop-build-group-only-x86
@@ -178,7 +178,7 @@ images:
         - *server-build-group
     main:
       !!merge <<:
-        - *desktop-build-group-only-x86
+        - *desktop-build-group
     ogc:
       !!merge <<:
         - *ogc-desktop-build-group-only-x86
