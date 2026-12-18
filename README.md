@@ -129,6 +129,19 @@ To apply the pin:
 
 Downstream stable images keep the older kernel until the pin is cleared. That is intentional: operations continue, but new kernel CVEs in the unpinned CoreOS kernel wait.
 
+### CoreOS kernel floor
+
+Use `coreos_kernel_floor` in the `Justfile` when Fedora has a security fix that
+CoreOS hasn't shipped yet. It applies to every `coreos-stable` and
+`coreos-testing` target. Longterm builds still follow COPR.
+
+Set the floor to `major.minor.patch`. It can raise 7.3.4 to 7.3.9, but can't
+raise 7.2.x to 7.3. The fixed build must exist in Koji for each Fedora version
+we build. If `coreos_stable_kernel_pin` is set, it can't be lower than the floor.
+
+The floor has no effect once a stream reaches it. Set it back to `''` once both
+streams ship the fixed kernel or newer.
+
 A `coreos-stable` ZFS job that fails for this unsupported-kernel reason prints a pointer to this section.
 
 ## Usage
