@@ -44,6 +44,14 @@ zfs_configure_args := env(
 # When to use this: README.md#pinning-the-coreos-stable-kernel
 coreos_stable_kernel_pin := ''
 
+# Kernel floor for coreos-stable and coreos-testing (minimum version)
+# Empty '' disables the floor. Set to major.minor.patch within the same series.
+# 7.3.9 fixes CVE-2026-145930. Clear once both streams ship 7.3.9 or newer.
+# See README.md#coreos-kernel-floor.
+coreos_kernel_floor := '7.3.9'
+kernel_floor := if kernel_flavor == 'coreos-stable' || kernel_flavor == 'coreos-testing' { coreos_kernel_floor } else { '' }
+kernel_pin := if kernel_flavor == 'coreos-stable' { coreos_stable_kernel_pin } else { '' }
+
 # Check if valid
 
 check_valid := if shell(yq + ' ".images.$1[\"$2\"].$3" images.yaml', version, kernel_flavor, akmods_target) != 'null' { 'true' } else { error('Invalid Image Combination') }
@@ -118,30 +126,41 @@ get-kernel-version:
             exit 1
         fi
 
-        # This gives us a consistent place to handle pinning for coreos stable dependent usages
-        # including: ucore stable, aurora stable and bluefin stable
-        # This pin acts as a ceiling - kernels newer than this version will be held back to the pinned version
-        # Kernels at or below this version will pass through unchanged
-        # Edit coreos_stable_kernel_pin at the top of this Justfile to enable/disable
-        if [[ "{{ kernel_flavor }}" =~ coreos-stable ]] && [[ -n "{{ coreos_stable_kernel_pin }}" ]]; then
-            local pin_version="{{ coreos_stable_kernel_pin }}"
-            # Extract major.minor.patch from detected kernel (e.g., "6.17.11" from "6.17.11-300.fc43.x86_64")
-            local detected_version=$(echo "$coreos_linux" | grep -oP '^\d+\.\d+\.\d+')
+        local floor_version="{{ kernel_floor }}"
+        local pin_version="{{ kernel_pin }}"
+        local detected_version="${coreos_linux%%-*}"
+        # Keep the Fedora release suffix when raising the kernel to the floor.
+        if [[ -n "$floor_version" ]]; then
+            if [[ -n "$pin_version" && "$pin_version" != "$floor_version" ]] &&
+                [[ "$(printf '%s\n' "$pin_version" "$floor_version" | sort -V | head -n1)" == "$pin_version" ]]; then
+                echo "coreos-stable kernel pin $pin_version is below floor $floor_version" >&2
+                exit 1
+            fi
 
-            # Compare versions: only apply pin if detected kernel is newer than pinned
+            if [[ "$detected_version" != "$floor_version" ]] &&
+                [[ "$(printf '%s\n' "$detected_version" "$floor_version" | sort -V | head -n1)" == "$detected_version" ]]; then
+                if [[ "${detected_version%.*}" != "${floor_version%.*}" ]]; then
+                    echo "Kernel floor $floor_version and CoreOS kernel $coreos_linux are in different series" >&2
+                    exit 1
+                fi
+                echo "Detected CoreOS kernel $coreos_linux is below floor $floor_version, applying floor" >&2
+                coreos_linux="${floor_version}-${coreos_linux#*-}"
+                detected_version="$floor_version"
+            fi
+        fi
+
+        # Apply the same coreos-stable pin for uCore, Aurora, and Bluefin stable.
+        # The pin caps newer kernels. Kernels at or below it keep their version.
+        # Set coreos_stable_kernel_pin above to enable it, or clear it to disable it.
+        if [[ -n "$pin_version" ]]; then
             if [[ "$(printf '%s\n' "$pin_version" "$detected_version" | sort -V | tail -n1)" == "$detected_version" ]] && \
                [[ "$detected_version" != "$pin_version" ]]; then
                 echo "Detected coreos-stable kernel $coreos_linux (${detected_version}) is newer than pin ${pin_version}, applying pin" >&2
-                # Reconstruct full kernel version with pinned major.minor.patch
-                local suffix=$(echo "$coreos_linux" | grep -oP '^\d+\.\d+\.\d+\K.*')
-                coreos_linux="${pin_version}${suffix}"
+                coreos_linux="${pin_version}-${coreos_linux#*-}"
             else
                 echo "Detected coreos-stable kernel $coreos_linux is at or below pin $pin_version, no pin applied" >&2
             fi
         fi
-
-        # This always provides kernel version from the upstream image as the resulting $coreos_linux variable
-        # It should be verified downloadable by verify_kernel_fedora()
     }
 
     # Prints the HTTP status for a successful request; returns 2 on transport failure.
@@ -307,6 +326,8 @@ get-kernel-version:
         --arg kernel_major_minor_patch "$kernel_major_minor_patch" \
         --arg kernel_release "$linux" \
         --arg kernel_name "$kernel_name" \
+        --arg kernel_floor "{{ kernel_floor }}" \
+        --arg kernel_pin "{{ kernel_pin }}" \
         --arg KCWD "{{ KCWD }}" \
         --arg KCPATH "{{ KCPATH }}" \
         '{
@@ -317,7 +338,9 @@ get-kernel-version:
             "kernel_name": $kernel_name,
             "KCWD": $KCWD,
             "KCPATH": $KCPATH
-        }')
+        }
+        + (if $kernel_floor == "" then {} else {kernel_floor: $kernel_floor} end)
+        + (if $kernel_pin == "" then {} else {kernel_pin: $kernel_pin} end)')
 
     echo $output
 
@@ -328,12 +351,15 @@ get-kernel-version:
     set ${CI:+-x} -euo pipefail
     cache="{{ version_json }}"
     valid() {
-        jq -e --arg flavor "{{ kernel_flavor }}" --arg kcpath "{{ KCPATH }}" '
+        jq -e --arg flavor "{{ kernel_flavor }}" --arg kcpath "{{ KCPATH }}" \
+            --arg floor "{{ kernel_floor }}" --arg pin "{{ kernel_pin }}" '
             def str: type == "string" and length > 0 and . != "null";
             (.kernel_flavor == $flavor)
             and (.kernel_release | str)
             and (.kernel_name | str)
             and (.kernel_major_minor_patch | str)
+            and ((.kernel_floor // "") == $floor)
+            and ((.kernel_pin // "") == $pin)
             and (.KCPATH == $kcpath)
             and (.KCWD | str)
         ' "$1" > /dev/null 2>&1
