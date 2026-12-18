@@ -59,11 +59,11 @@ else
     dnf5 -y copr enable ublue-os/staging
 fi
 
-if [[ "${IMAGE_NAME}" == "kinoite" ]]; then
+if [[ "${IMAGE_NAME}" == "kinoite" || "${IMAGE_NAME}"  == "kde" ]]; then
     VARIANT_PKGS=(
         supergfxctl
     )
-elif [[ "${IMAGE_NAME}" == "silverblue" ]]; then
+elif [[ "${IMAGE_NAME}" == "silverblue" || "${IMAGE_NAME}"  == "gnome" ]]; then
     VARIANT_PKGS=(
         supergfxctl
     )
