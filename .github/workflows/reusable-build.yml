@@ -90,7 +90,7 @@ jobs:
       contents: read
       packages: write
     container:
-      image: "ghcr.io/ublue-os/devcontainer:latest@sha256:691100a74f9e2c110725436a5c9d97c79638b2ec327b093139aba94d9aebedd1"
+      image: "ghcr.io/ublue-os/devcontainer:latest@sha256:4920f1b7792e68a12846e5c09b7541655d8d8c39fa87a1d2055ed39abcb89ea4"
       options: "--privileged --volume /:/host-sys --volume /var/lib/containers:/var/lib/containers --volume /var/tmp:/var/tmp --security-opt seccomp=unconfined --security-opt label=disable --user 0:0"
     strategy:
       fail-fast: false
@@ -187,7 +187,7 @@ jobs:
       manifest: ${{ steps.digest.outputs.manifest }}
       manifest_kernel: ${{ steps.digest.outputs.manifest_kernel }}
     container:
-      image: "ghcr.io/ublue-os/devcontainer:latest@sha256:691100a74f9e2c110725436a5c9d97c79638b2ec327b093139aba94d9aebedd1"
+      image: "ghcr.io/ublue-os/devcontainer:latest@sha256:4920f1b7792e68a12846e5c09b7541655d8d8c39fa87a1d2055ed39abcb89ea4"
       options: "--privileged --volume /var/lib/containers:/var/lib/containers --security-opt seccomp=unconfined --security-opt label=disable --user 0:0"
     permissions:
       actions: read
